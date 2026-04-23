@@ -19,12 +19,12 @@ def fetch_activities(username=None, start_date=None, end_date=None, page=1, page
         params.append(end_date)
 
     # Get the total count for pagination
-    count_query = f"SELECT COUNT(*) as total FROM user_activity {where}"
+    count_query = f"SELECT COUNT(*) as total FROM website_history {where}"
     count_df = pd.read_sql(count_query, conn, params=params)
     total_count = int(count_df['total'].iloc[0])
 
     # Get the paginated data
-    data_query = f"SELECT * FROM user_activity {where} ORDER BY day_of_month DESC LIMIT {page_size} OFFSET {(page - 1) * page_size}"
+    data_query = f"SELECT * FROM website_history {where} ORDER BY day_of_month DESC LIMIT {page_size} OFFSET {(page - 1) * page_size}"
     df = pd.read_sql(data_query, conn, params=params)
     conn.close()
 
@@ -40,7 +40,7 @@ def fetch_top_websites(start_date, end_date, username=None, limit=20):
     conn = get_connection()
     query = """
         SELECT website_domain, COUNT(*) AS visits
-        FROM user_activity
+        FROM website_history
         WHERE day_of_month BETWEEN %s AND %s
     """
     params = [start_date, end_date]
@@ -63,7 +63,7 @@ def fetch_top_websites(start_date, end_date, username=None, limit=20):
 
 def fetch_users():
     conn = get_connection()
-    query = "SELECT DISTINCT username FROM user_activity ORDER BY username"
+    query = "SELECT DISTINCT username FROM website_history ORDER BY username"
     df = pd.read_sql(query, conn)
     conn.close()
     return df['username'].tolist()
@@ -74,7 +74,7 @@ def fetch_daily_activity(start_date, end_date, username=None):
     conn = get_connection()
     query = """
         SELECT day_of_month, COUNT(*) AS visits
-        FROM user_activity
+        FROM website_history
         WHERE day_of_month BETWEEN %s AND %s
     """
     params = [start_date, end_date]
@@ -98,14 +98,14 @@ def fetch_student_summary(username):
             COUNT(DISTINCT day_of_month) AS active_days,
             MAX(day_of_month) AS last_seen,
             MIN(day_of_month) AS first_seen
-        FROM user_activity
+        FROM website_history
         WHERE username = %s
     """
     df = pd.read_sql(query, conn, params=(username,))
 
     top_query = """
         SELECT website_domain, COUNT(*) AS visits
-        FROM user_activity WHERE username = %s
+        FROM website_history WHERE username = %s
         GROUP BY website_domain ORDER BY visits DESC LIMIT 1
     """
     top_df = pd.read_sql(top_query, conn, params=(username,))
